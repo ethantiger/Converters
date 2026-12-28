@@ -1,0 +1,42 @@
+{
+  "name": "converters",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Convert images, video, audio and documents locally, in the browser.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "setup": "node server/setup.mjs",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "serve": "node server/index.mjs",
+    "start": "npm run build && npm run serve"
+  },
+  "dependencies": {
+    "@expo-google-fonts/source-serif-4": "^0.4.2",
+    "@ffmpeg/core": "^0.13.0",
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@imagemagick/magick-wasm": "^0.0.47",
+    "@mediabunny/mp3-encoder": "^1.66.8",
+    "@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
+    "@myriaddreamin/typst.ts": "^0.7.0",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "fast-xml-parser": "^5.12.2",
+    "fflate": "^0.8.4",
+    "js-yaml": "^5.6.1",
+    "mediabunny": "^1.66.8",
+    "pandoc-wasm": "^1.2.0",
+    "pdfjs-dist": "^6.5.438",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

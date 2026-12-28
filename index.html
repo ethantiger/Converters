@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Convert images, video, audio and documents on your own computer.">
+  <title>Converters</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Converters</h1>
+      <p>Files are converted on this computer. Nothing is uploaded.</p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Tools">
+      <button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="true">Convert files</button>
+      <button type="button" role="tab" id="tab-link" aria-controls="panel-link" aria-selected="false" tabindex="-1">Save from a link</button>
+    </div>
+
+    <section class="intake" id="panel-files" role="tabpanel" aria-labelledby="tab-files">
+      <label class="drop" id="drop">
+        <input type="file" id="picker" multiple class="hidden-input">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <span class="drop-title">Drop files here, or choose them</span>
+        <span class="drop-hint">Images, video, audio, documents and data. You can also paste.</span>
+      </label>
+    </section>
+
+    <section class="intake" id="panel-link" role="tabpanel" aria-labelledby="tab-link" hidden>
+      <form class="link" id="link-form" novalidate>
+        <label for="link-url">Save a video from YouTube, Instagram or TikTok</label>
+        <div class="link-row">
+          <input id="link-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a link" aria-describedby="link-message">
+          <select id="link-target" aria-label="Save as"></select>
+          <select id="link-size" aria-label="Largest video size">
+            <option value="0">Best available</option>
+            <option value="2160">Up to 4K</option>
+            <option value="1080" selected>Up to 1080p</option>
+            <option value="720">Up to 720p</option>
+            <option value="480">Up to 480p</option>
+          </select>
+          <button class="primary" type="submit">Get video</button>
+        </div>
+        <p id="link-message" class="link-message" role="status">Only save videos you own or have permission to use.</p>
+      </form>
+    </section>
+
+    <section id="queue" aria-label="Files" hidden>
+      <div class="bar">
+        <div class="settings">
+          <label>Quality
+            <select id="quality">
+              <option value="small">Smaller file</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="high">Best quality</option>
+            </select>
+          </label>
+          <label id="size-setting">Video size
+            <select id="max-height">
+              <option value="0" selected>Keep original</option>
+              <option value="2160">Up to 4K</option>
+              <option value="1080">Up to 1080p</option>
+              <option value="720">Up to 720p</option>
+              <option value="480">Up to 480p</option>
+            </select>
+          </label>
+          <label id="metadata-setting" class="check"><input type="checkbox" id="strip"> Remove photo location and camera details</label>
+        </div>
+        <div class="actions">
+          <button type="button" id="clear">Clear list</button>
+          <button type="button" id="save-all" hidden>Save all as ZIP</button>
+          <button type="button" id="convert" class="primary">Convert</button>
+        </div>
+      </div>
+      <ul id="rows"></ul>
+    </section>
+
+    <section class="catalog" id="catalog-section" aria-labelledby="catalog-title">
+      <h2 id="catalog-title">What converts to what</h2>
+      <div class="table-wrap"><table id="catalog"></table></div>
+    </section>
+  </main>
+  <div id="announce" class="hidden-input" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
