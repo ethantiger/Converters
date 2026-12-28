@@ -10,11 +10,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 type State = 'idle' | 'waiting' | 'working' | 'done' | 'failed';
 
-type Tab = 'files' | 'pdf' | 'link';
-const TABS: Tab[] = ['files', 'pdf', 'link'];
-
 interface Item {
-  tab: Tab;
   name: string;
   kind: Kind | 'link';
   size: number;
@@ -37,10 +33,12 @@ const items: Item[] = [];
 let running = false;
 
 const rows = $('rows');
+const picker = $<HTMLInputElement>('picker');
 const linkUrl = $<HTMLInputElement>('link-url');
 const linkTarget = $<HTMLSelectElement>('link-target');
 const linkMessage = $('link-message');
 const linkNote = linkMessage.textContent!;
+const dropHint = $('drop').querySelector('.drop-hint')!.textContent!;
 
 const DEFAULTS: Record<Kind, string[]> = {
   image: ['jpg', 'png'], video: ['mp4', 'mov'], audio: ['mp3', 'wav'], document: ['pdf', 'png'], data: ['csv', 'xlsx'],
@@ -65,8 +63,11 @@ const findTarget = (groups: TargetGroup[], id: string) => groups.flatMap((g) => 
 
 // ---- Tabs. Each has its own list; work carries on in the one that is not showing.
 
+type Tab = 'files' | 'link';
+const TABS: Tab[] = ['files', 'link'];
 let tab: Tab = 'files';
-const shown = () => items.filter((i) => i.tab === tab);
+const tabOf = (item: Item): Tab => (item.kind === 'link' ? 'link' : 'files');
+const shown = () => items.filter((i) => tabOf(i) === tab);
 
 function showTab(next: Tab) {
   tab = next;
@@ -77,7 +78,7 @@ function showTab(next: Tab) {
     $(`panel-${t}`).hidden = t !== tab;
   }
   $('catalog-section').hidden = tab !== 'files';
-  history.replaceState(null, '', tab !== 'files' ? `#${tab}` : location.pathname + location.search);
+  history.replaceState(null, '', tab === 'link' ? '#link' : location.pathname + location.search);
   refresh();
 }
 for (const t of TABS) {
@@ -85,8 +86,7 @@ for (const t of TABS) {
   $(`tab-${t}`).addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const step = e.key === 'ArrowRight' ? 1 : -1;
-    showTab(TABS[(TABS.indexOf(t) + step + TABS.length) % TABS.length]);
+    showTab(t === 'files' ? 'link' : 'files');
     $(`tab-${tab}`).focus();
   });
 }
@@ -113,7 +113,7 @@ function createRow(item: Item): HTMLLIElement {
     reset(item);
     // A choice also carries over to files of the same kind that nobody has set yet.
     for (const other of items) {
-      if (other.tab !== item.tab || other.kind !== item.kind || other.chosen || other.state !== 'idle') continue;
+      if (other.kind !== item.kind || other.chosen || other.state !== 'idle') continue;
       const target = findTarget(other.groups, choice.id);
       if (!target || target.ext === extOf(other.name)) continue;
       other.target = target;
@@ -177,7 +177,7 @@ function draw(item: Item) {
 
 function refresh() {
   const list = shown();
-  for (const item of items) item.el.hidden = item.tab !== tab;
+  for (const item of items) item.el.hidden = tabOf(item) !== tab;
   $('queue').hidden = !list.length;
   const pending = list.filter((i) => i.state === 'idle' || i.state === 'failed').length;
   const button = $<HTMLButtonElement>('convert');
@@ -203,7 +203,7 @@ function remove(item: Item) {
   refresh();
 }
 
-function add(init: Pick<Item, 'tab' | 'name' | 'kind' | 'size' | 'files' | 'groups' | 'target'> & Partial<Item>): Item {
+function add(init: Pick<Item, 'name' | 'kind' | 'size' | 'files' | 'groups' | 'target'> & Partial<Item>): Item {
   const item = { state: 'idle', status: '', fraction: null, ...init } as Item;
   item.el = createRow(item);
   items.push(item);
@@ -212,29 +212,24 @@ function add(init: Pick<Item, 'tab' | 'name' | 'kind' | 'size' | 'files' | 'grou
   return item;
 }
 
-const PDF_IMAGES = targetsFor('document', 'pdf').filter((g) => g.targets[0].kind === 'image');
-
 function addFiles(files: Iterable<File>) {
-  if (tab === 'link') showTab('files');
+  if (tab !== 'files') showTab('files');
   const refused: string[] = [];
   for (const file of files) {
     const kind = detectKind(file);
+    if (!kind) { refused.push(file.name); continue; }
     const ext = extOf(file.name);
-    if (!kind || (tab === 'pdf' && ext !== 'pdf')) { refused.push(file.name); continue; }
-    const groups = tab === 'pdf' ? PDF_IMAGES : targetsFor(kind, ext);
+    const groups = targetsFor(kind, ext);
     const all = groups.flatMap((g) => g.targets);
     const same = ext === 'jpeg' ? 'jpg' : ext;
-    const previous = shown().findLast((i) => i.kind === kind)?.target.id;
+    const previous = items.findLast((i) => i.kind === kind)?.target.id;
     const target = [previous, ...DEFAULTS[kind]].map((id) => all.find((t) => t.id === id && t.id !== same)).find(Boolean) ?? all[0];
-    add({ tab, name: file.name, kind, size: file.size, files: [file], groups, target });
+    add({ name: file.name, kind, size: file.size, files: [file], groups, target });
   }
   refresh();
-  const hint = $(`panel-${tab}`).querySelector<HTMLElement>('.drop-hint')!;
-  hint.dataset.usual ??= hint.textContent!;
+  const hint = $('drop').querySelector<HTMLElement>('.drop-hint')!;
   hint.classList.toggle('error', refused.length > 0);
-  hint.textContent = refused.length
-    ? `${tab === 'pdf' ? 'Not a PDF' : 'Not a supported type'}: ${refused.join(', ')}`
-    : hint.dataset.usual;
+  hint.textContent = refused.length ? `Not a supported type: ${refused.join(', ')}` : dropHint;
 }
 
 // ---- Converting
@@ -310,9 +305,7 @@ function enqueue(list: Item[]) {
 
 // ---- Page events
 
-for (const picker of document.querySelectorAll<HTMLInputElement>('.drop input')) {
-  picker.addEventListener('change', () => { addFiles(picker.files ?? []); picker.value = ''; });
-}
+picker.addEventListener('change', () => { addFiles(picker.files ?? []); picker.value = ''; });
 $('convert').addEventListener('click', () => enqueue(shown().filter((i) => i.state === 'idle' || i.state === 'failed')));
 $('clear').addEventListener('click', () => { for (const item of shown()) remove(item); });
 $('save-all').addEventListener('click', async () => {
@@ -373,7 +366,7 @@ $('link-form').addEventListener('submit', async (e) => {
   }
   showLinkMessage(linkNote);
   const target = findTarget(LINK_TARGETS, linkTarget.value);
-  const item = add({ tab: 'link', name: url.replace(/^https?:\/\/(www\.)?/, ''), kind: 'link', size: 0, files: [], url, maxHeight: Number(linkSize.value), groups: LINK_TARGETS, target });
+  const item = add({ name: url.replace(/^https?:\/\/(www\.)?/, ''), kind: 'link', size: 0, files: [], url, maxHeight: Number(linkSize.value), groups: LINK_TARGETS, target });
   linkUrl.value = '';
   enqueue([item]);
 });
@@ -382,9 +375,8 @@ $('link-form').addEventListener('submit', async (e) => {
 
 $('catalog').innerHTML = `<thead><tr><th scope="col">Type</th><th scope="col">Opens</th><th scope="col">Saves as</th></tr></thead><tbody>${CATALOG.map((c) => `
   <tr><th scope="row" data-kind="${c.kind}">${KIND_NAMES[c.kind]}</th><td>${c.inputs.map((i) => i.toUpperCase()).join(', ')}</td><td>${
-  [...c.outputs.map((o) => o.label), ...({ video: ['any audio format'], image: ['PDF'], document: ['page images (from PDF)'], data: ['PDF', 'Word', 'HTML', 'Markdown'], audio: [] }[c.kind])].join(', ')
+  [...c.outputs.map((o) => o.label), ...({ video: ['any audio format'], image: ['PDF'], document: ['PNG, JPG or WebP pages (from PDF)'], data: ['PDF', 'Word', 'HTML', 'Markdown'], audio: [] }[c.kind])].join(', ')
 }</td></tr>`).join('')}</tbody>`;
 
-const linked = TABS.find((t) => location.hash === `#${t}`);
-if (linked) showTab(linked);
+if (location.hash === '#link') showTab('link');
 void cleanDisk();
