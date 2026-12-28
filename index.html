@@ -17,15 +17,25 @@
 
     <div class="tabs" role="tablist" aria-label="Tools">
       <button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="true">Convert files</button>
+      <button type="button" role="tab" id="tab-pdf" aria-controls="panel-pdf" aria-selected="false" tabindex="-1">PDF to PNG</button>
       <button type="button" role="tab" id="tab-link" aria-controls="panel-link" aria-selected="false" tabindex="-1">Save from a link</button>
     </div>
 
     <section class="intake" id="panel-files" role="tabpanel" aria-labelledby="tab-files">
-      <label class="drop" id="drop">
-        <input type="file" id="picker" multiple class="hidden-input">
+      <label class="drop">
+        <input type="file" multiple class="hidden-input">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
         <span class="drop-title">Drop files here, or choose them</span>
         <span class="drop-hint">Images, video, audio, documents and data. You can also paste.</span>
+      </label>
+    </section>
+
+    <section class="intake" id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" hidden>
+      <label class="drop">
+        <input type="file" accept=".pdf,application/pdf" multiple class="hidden-input">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <span class="drop-title">Drop PDFs here, or choose them</span>
+        <span class="drop-hint">Every page becomes a PNG. A PDF with several pages is saved as a ZIP.</span>
       </label>
     </section>
 
